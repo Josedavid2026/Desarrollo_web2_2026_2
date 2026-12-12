@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
-  GENERAL, careerRoom, directRoom, canAccess, deliveryRooms, directPartner
+  GENERAL, careerRoom, directRoom, parseRoom, canAccess, deliveryRooms, directPartner
 } from '../shared/rooms.js'
 
 const ana = { id: 1, careerId: 10 }
@@ -42,4 +42,38 @@ test('un mensaje directo se entrega a la sala privada de cada participante', () 
 test('se obtiene el otro participante de un mensaje directo', () => {
   assert.equal(directPartner(directRoom(1, 2), 1), 2)
   assert.equal(directPartner(GENERAL, 1), null)
+})
+
+test('parseRoom devuelve null con salas inválidas', () => {
+  // Arrange: salas que no siguen las reglas de shared/rooms.js
+  const invalidas = [
+    'secreta', // nombre inventado
+    'career:', // carrera sin id
+    'career:abc', // id que no es número
+    'dm:1', // directo con un solo participante
+    'dm:1-2-3', // directo con tres participantes
+    'General', // mayúscula: no es la sala general
+    ' general', // con espacio
+    '',
+    null,
+    undefined,
+    42
+  ]
+
+  // Act: interpretar cada sala
+  const resultados = invalidas.map(parseRoom)
+
+  // Assert: ninguna se reconoce
+  for (const resultado of resultados) assert.equal(resultado, null)
+})
+
+test('un mensaje de carrera se entrega a la sala de esa carrera', () => {
+  // Arrange: la sala de la carrera de ana
+  const sala = careerRoom(10)
+
+  // Act: preguntar a qué salas se manda el mensaje
+  const resultado = deliveryRooms(sala)
+
+  // Assert: se manda a la misma sala, no a salas privadas
+  assert.deepEqual(resultado, ['career:10'])
 })
