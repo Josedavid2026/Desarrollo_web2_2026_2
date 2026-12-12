@@ -34,9 +34,10 @@ async function crearApp({ io, db }) {
       modulos: {
         carreras: '/api/carreras',
         empleos: '/api/empleos',
-        publicaciones: '/publicaciones (pendiente: /api/publicaciones)',
+        publicaciones: '/api/publicaciones',
+        agenda: '/api/noticias/agenda',
         chat: '/chat/',
-        login: '/login/ (pendiente: /api/auth)',
+        login: '/login/ y /api/auth',
       },
     });
   });
@@ -57,10 +58,9 @@ async function crearApp({ io, db }) {
   const { createChat } = await import('./modulos/chat/index.js');
   app.get('/chat', (req, res) => res.redirect('/chat/'));
   app.use('/chat', await createChat({ io, db }));
-  
+  app.use('/api/auth', await require('./modulos/auth').crearAuth(db));
+
   // ---- Cierre: siempre al final -------------------------------------------
-  app.use('/api/eventos', require('./modulos/eventos'));
-  
   app.use(rutaNoEncontrada);
   app.use(manejadorErrores);
 
