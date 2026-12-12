@@ -1,51 +1,38 @@
 const express = require("express");
+const createCareerController = require("../carreras.controlador.js");
+const createGroupController = require("../grupos.controlador.js");
+const validateCareer = require("../middleware/validate-career.js");
+const validateGroup = require("../middleware/validate-group.js");
+const validateMember = require("../middleware/validate-member.js");
 
 /**
- * Crea un router para manejar las rutas de las carreras de la UTAP.
- * El repositorio es async (consulta la base de datos), por eso cada ruta
- * espera su respuesta con await. Si el repositorio lanza un error
- * (por ejemplo 404), Express 5 lo envía solo al middleware errorHandler.
+ * Crea el router de carreras y grupos estudiantiles de la UTAP.
+ * Las rutas solo dicen qué función del controlador atiende cada petición.
  * @param {Object} options - Opciones para configurar el router.
- * @param {Object} options.careerRepository - Repositorio que maneja las carreras en la base de datos.
+ * @param {Object} options.careerRepository - Repositorio de carreras.
+ * @param {Object} options.groupRepository - Repositorio de grupos estudiantiles.
  * @returns {Object} - Router configurado.
  */
-function createCareerRouter({ careerRepository }) {
+function createCareerRouter({ careerRepository, groupRepository }) {
   const router = express.Router();
+  const carreras = createCareerController({ careerRepository, groupRepository });
+  const grupos = createGroupController({ groupRepository, careerRepository });
 
-  // GET /careers devuelve todas las carreras.
-  router.get("/", async (_req, res) => {
-    res.json(await careerRepository.getAll());
-  });
+  router.get("/", carreras.listar);
 
-  // Las rutas con texto fijo (nombre, nivel) van antes de /:id
-  // para que Express no confunda "nombre" con un ID.
-  router.get("/nombre/:nombre", async (req, res) => {
-    res.json(await careerRepository.getByName(req.params.nombre));
-  });
+  // Las rutas con texto fijo (grupos, nombre, nivel) van antes de /:id
+  // para que Express no confunda "grupos" con un id.
+  router.get("/grupos", grupos.listar);
+  router.post("/grupos", validateGroup, grupos.crear);
+  router.post("/grupos/:id/unirse", validateMember, grupos.unirse);
 
-  router.get("/nivel/:nivel", async (req, res) => {
-    res.json(await careerRepository.getByLevel(req.params.nivel));
-  });
+  router.get("/nombre/:nombre", carreras.buscarPorNombre);
+  router.get("/nivel/:nivel", carreras.buscarPorNivel);
 
-  // El parámetro :id se obtiene desde req.params.id.
-  router.get("/:id", async (req, res) => {
-    res.json(await careerRepository.getById(req.params.id));
-  });
-
-  // POST /careers crea una carrera. Recibe por body un objeto JSON con sus datos.
-  router.post("/", async (req, res) => {
-    res.status(201).json(await careerRepository.create(req.body));
-  });
-
-  // PUT /careers/:id reemplaza los datos de una carrera existente.
-  router.put("/:id", async (req, res) => {
-    res.json(await careerRepository.update(req.params.id, req.body));
-  });
-
-  // DELETE /careers/:id elimina una carrera y devuelve la que se eliminó.
-  router.delete("/:id", async (req, res) => {
-    res.json(await careerRepository.delete(req.params.id));
-  });
+  router.get("/:id", carreras.obtener);
+  router.post("/", validateCareer, carreras.crear);
+  router.put("/:id", validateCareer, carreras.actualizar);
+  router.delete("/:id", carreras.eliminar);
 
   return router;
 }

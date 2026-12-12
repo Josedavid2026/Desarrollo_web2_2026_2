@@ -44,20 +44,13 @@ class CareerSqlRepository {
     return rows;
   }
 
-  // Convierte el ID recibido por la ruta (texto) a número y lo busca en la tabla.
+  // Devuelve la carrera, o undefined si no existe (el 404 lo responde el controlador).
   async getById(id) {
     await tableReady;
-    const numericId = Number(id);
-
     // Un id que no es un número entero (por ejemplo "abc") no puede existir.
-    if (!Number.isInteger(numericId)) {
-      throw this.notFoundError(id);
-    }
+    if (!Number.isInteger(id)) return undefined;
 
-    const { rows } = await db.execute({ sql: "SELECT * FROM carreras WHERE id = ?", args: [numericId] });
-    if (!rows[0]) {
-      throw this.notFoundError(id);
-    }
+    const { rows } = await db.execute({ sql: "SELECT * FROM carreras WHERE id = ?", args: [id] });
     return rows[0];
   }
 
@@ -76,49 +69,29 @@ class CareerSqlRepository {
     return careers.filter((career) => normalizeText(career.nivel) === search);
   }
 
-  // Guarda la carrera; la base de datos le asigna el ID (AUTOINCREMENT).
+  // Devuelve la carrera creada, o undefined si ya existe una con ese nombre.
   async create(careerData) {
     await tableReady;
     const { rows } = await db.execute({ sql: INSERT_CAREER, args: toArgs(careerData) });
-    if (!rows[0]) {
-      throw this.conflictError(careerData.nombre);
-    }
     return rows[0];
   }
 
-  // PUT reemplaza los datos de la carrera existente, conservando su ID.
+  // PUT reemplaza los datos de la carrera, conservando su id.
+  // Devuelve undefined si el nombre nuevo ya lo tiene otra carrera.
   async update(id, careerData) {
-    const career = await this.getById(id);
+    await tableReady;
     const { rows } = await db.execute({
       sql: `UPDATE OR IGNORE carreras
         SET nombre = ?, nivel = ?, modalidad = ?, snies = ?, titulo = ?, descripcion = ?, url = ?
         WHERE id = ? RETURNING *`,
-      args: [...toArgs(careerData), career.id],
+      args: [...toArgs(careerData), id],
     });
-    if (!rows[0]) {
-      throw this.conflictError(careerData.nombre);
-    }
     return rows[0];
   }
 
-  // Elimina la carrera y devuelve la que se eliminó.
   async delete(id) {
-    const career = await this.getById(id);
-    await db.execute({ sql: "DELETE FROM carreras WHERE id = ?", args: [career.id] });
-    return career;
-  }
-
-  notFoundError(id) {
-    const error = new Error(`No existe una carrera con el id ${id}`);
-    error.status = 404;
-    return error;
-  }
-
-  // El nombre es UNIQUE: no puede haber dos carreras con el mismo nombre.
-  conflictError(nombre) {
-    const error = new Error(`Ya existe una carrera llamada ${nombre}`);
-    error.status = 409;
-    return error;
+    await tableReady;
+    await db.execute({ sql: "DELETE FROM carreras WHERE id = ?", args: [id] });
   }
 }
 
