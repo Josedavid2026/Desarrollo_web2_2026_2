@@ -48,6 +48,8 @@ async function crearApp({ io, db }) {
   app.use('/empleos', express.static(path.join(MODULOS, 'empleos', 'publico')));
 
   app.use('/publicaciones', require('./modulos/publicaciones'));
+  app.use('/api/publicaciones', require('./modulos/publicaciones/api'));
+  app.use('/api/noticias/agenda', require('./modulos/publicaciones/agenda'));
 
   app.use('/login', express.static(path.join(MODULOS, 'login', 'publico')));
 
@@ -55,8 +57,10 @@ async function crearApp({ io, db }) {
   const { createChat } = await import('./modulos/chat/index.js');
   app.get('/chat', (req, res) => res.redirect('/chat/'));
   app.use('/chat', await createChat({ io, db }));
-
+  
   // ---- Cierre: siempre al final -------------------------------------------
+  app.use('/api/eventos', require('./modulos/eventos'));
+  
   app.use(rutaNoEncontrada);
   app.use(manejadorErrores);
 
