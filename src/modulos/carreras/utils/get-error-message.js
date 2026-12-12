@@ -9,6 +9,8 @@ function getErrorMessage(status) {
       return "La solicitud enviada no es válida";
     case 404:
       return "No se encontró el recurso solicitado";
+    case 409:
+      return "Hay un conflicto con los datos enviados";
     default:
       return "Ocurrió un error en el servidor";
   }
