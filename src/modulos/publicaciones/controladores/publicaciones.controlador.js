@@ -2,6 +2,7 @@
 // El modelo ahora usa la base de datos: cada llamada lleva await.
 const Publicacion = require('../modelos/publicacion.modelo');
 const { borrarImagen } = require('../utilidades/imagenes');
+const registrar = require('../utilidades/registro');
 
 async function dibujarInicio(respuesta, { error = '', valores = {}, estado = 200 } = {}) {
   respuesta.status(estado).render('inicio', {
@@ -59,6 +60,7 @@ async function eliminarPublicacion(solicitud, respuesta) {
 
   await Publicacion.eliminarPublicacion(publicacion.id);
   borrarImagen(publicacion.imagen);
+  registrar(publicacion.autor, 'borró la publicación', `${publicacion.id} "${publicacion.titulo}"`);
   respuesta.redirect(solicitud.baseUrl || '/');
 }
 

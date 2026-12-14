@@ -3,6 +3,7 @@
 const ErrorHttp = require('../../../compartido/ErrorHttp');
 const Publicacion = require('../modelos/publicacion.modelo');
 const { borrarImagen, rutaPublica } = require('../utilidades/imagenes');
+const registrar = require('../utilidades/registro');
 
 // La API entrega la imagen con su ruta pública (/publicaciones/subidas/...)
 function aJson(publicacion) {
@@ -68,6 +69,7 @@ async function eliminar(req, res) {
   verificarAutor(publicacion, req, 'eliminar');
   await Publicacion.eliminarPublicacion(publicacion.id);
   borrarImagen(publicacion.imagen);
+  registrar(publicacion.autor, 'borró la publicación', `${publicacion.id} "${publicacion.titulo}"`);
   res.status(204).end();
 }
 
