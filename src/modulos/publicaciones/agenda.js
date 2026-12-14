@@ -8,5 +8,6 @@ const router = express.Router();
 
 router.get('/', controlador.listar);
 router.post('/', validarEvento, controlador.crear);
+router.delete('/:id', controlador.eliminar);
 
 module.exports = router;
