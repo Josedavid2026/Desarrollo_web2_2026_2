@@ -1,5 +1,4 @@
 // Página del grupo 4: publicaciones de la comunidad y agenda.
-// Lee, crea y borra con fetch contra /api/publicaciones y /api/noticias/agenda.
 
 document.querySelector('#hero').insertAdjacentHTML('beforeend', aCargo([
   'Andrés Ceballos', 'Luis Jhair Lucumí', 'José David Bolaños', 'Edwin Urbano', 'Juan Camilo López', 'Angie García',
@@ -28,7 +27,7 @@ function mostrarError(caja, texto) {
   caja.hidden = !texto;
 }
 
-// ---- Publicaciones --------------------------------------------------------
+// ---- Publicaciones -----
 
 // Solo se muestran imágenes guardadas en el mismo servidor (empiezan por /).
 function imagen(ruta) {
@@ -59,8 +58,7 @@ function tarjetaPublicacion(p) {
     </article>`;
 }
 
-// silencioso: para la actualización automática. No muestra "Cargando…",
-// no cambia nada si falla y solo redibuja si la lista cambió (así no parpadea).
+// silencioso: para la actualización automática.
 let ultimasPublicaciones = '';
 
 async function cargarPublicaciones({ silencioso = false } = {}) {
@@ -88,9 +86,6 @@ if (usuario) {
   document.querySelector('#publicar-sin-sesion').hidden = false;
 }
 
-// Con imagen la petición NO es JSON: se envía un FormData (multipart/form-data).
-// Por eso no se usa pedir(), que pone Content-Type: application/json.
-// El navegador pone solo el Content-Type correcto (con el "boundary").
 async function enviarFormData(url, formData) {
   try {
     const respuesta = await fetch(url, { method: 'POST', body: formData });
@@ -144,7 +139,7 @@ document.querySelector('#publicaciones').addEventListener('click', async (evento
   cargarPublicaciones();
 });
 
-// ---- Agenda ---------------------------------------------------------------
+// ---- Agenda ------
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
@@ -178,6 +173,10 @@ async function cargarAgenda({ silencioso = false } = {}) {
 const formularioAgenda = document.querySelector('#formulario-agenda');
 const errorAgenda = document.querySelector('#error-agenda');
 
+// El calendario no deja elegir días que ya pasaron.
+formularioAgenda.querySelector('[name="fecha"]').min =
+  new Intl.DateTimeFormat('en-CA').format(new Date()); // hoy, como AAAA-MM-DD
+
 // Agregar eventos: con sesión se muestra el formulario; sin sesión, el enlace a /login/.
 if (usuario) {
   formularioAgenda.hidden = false;
@@ -203,7 +202,7 @@ formularioAgenda.addEventListener('submit', async (evento) => {
   cargarAgenda();
 });
 
-// Cancelar (borrar) un evento propio. Si no es el autor, la API responde 403 y se muestra.
+// Cancelar (borrar) un evento propio. Si no es el autor no le permitira eliminar
 document.querySelector('#agenda').addEventListener('click', async (evento) => {
   const boton = evento.target.closest('[data-cancelar]');
   if (!boton) return;
@@ -222,7 +221,7 @@ document.querySelector('#agenda').addEventListener('click', async (evento) => {
   cargarAgenda();
 });
 
-// ---- Actualización automática ---------------------------------------------
+// ---- Actualizacion automática ---------------------------------------------
 // Cada 15 segundos vuelve a pedir las listas, para ver lo que otros publican,
 // borran o cancelan sin recargar la página. Si la pestaña no está a la vista, espera.
 const CADA_MS = 15000;
